@@ -88,33 +88,31 @@ em { color: var(--blue); font-style: normal; }
 .site-footer p { margin: 0; }
 .site-footer a { color: var(--ink); }
 
-.about-intro { display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: end; gap: 7vw; padding: 7rem 0 6.5rem; }
-.about-intro h1 { margin: 0; font-size: clamp(4.7rem, 10vw, 10rem); line-height: 0.85; }
-.about-lede { max-width: 28rem; margin: 0 0 0.4rem; color: var(--muted); font-family: var(--serif); font-size: clamp(1.2rem, 2vw, 1.7rem); line-height: 1.45; }
-.about-profile { display: grid; grid-template-columns: minmax(230px, 0.85fr) 1.15fr; gap: clamp(2rem, 6vw, 7rem); align-items: center; padding: 5rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.portrait-card { position: relative; aspect-ratio: 0.85; overflow: hidden; background: #d8d0c3; }
-.portrait-card::before { position: absolute; width: 60%; aspect-ratio: 0.72; left: 20%; top: 13%; border-radius: 48% 48% 20% 20%; background: #242b3d; content: ""; }
-.portrait-card::after { position: absolute; width: 48%; aspect-ratio: 1; left: 27%; top: 22%; border-radius: 50%; background: #c89173; box-shadow: inset 20px -8px 0 #302d39; content: ""; }
-.portrait-mark { position: absolute; right: 8%; bottom: 5%; z-index: 3; color: var(--coral); font-family: var(--serif); font-size: 5rem; font-style: italic; }
-.about-copy { max-width: 36rem; }
-.about-copy h2, .process-section h2 { margin: 0 0 1.4rem; font-family: var(--serif); font-size: clamp(2.3rem, 4vw, 4rem); font-weight: 500; letter-spacing: -0.06em; line-height: 0.98; }
-.about-copy p { color: var(--muted); font-size: 0.95rem; line-height: 1.95; }
-.process-section { padding: 6.5rem 0; }
-.process-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 3.3rem; }
-.process-item { padding-top: 1.2rem; border-top: 1px solid var(--line); }
-.process-item span { color: var(--coral); font-size: 0.75rem; }
-.process-item h3 { margin: 1rem 0 0.4rem; font-family: var(--serif); font-size: 1.9rem; font-weight: 500; }
-.process-item p { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.7; }
-.contact-block { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 5vw; padding: 5rem 0 6.5rem; border-top: 1px solid var(--line); }
-.contact-block h2 { margin: 0; font-size: clamp(3.2rem, 6.5vw, 7rem); line-height: 0.9; }
-.contact-copy { align-self: end; }
-.contact-copy p { max-width: 22rem; margin: 0 0 1.8rem; color: var(--muted); line-height: 1.8; }
-.email-link { display: inline-block; color: var(--blue); font-family: var(--serif); font-size: clamp(1.4rem, 2.6vw, 2.5rem); border-bottom: 1px solid var(--blue); }
-.about-footer { margin-top: 0; }
+.about-page-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 0.7fr); align-items: center; gap: clamp(3rem, 8vw, 9rem); padding: 6.5rem 0 7rem; }
+.about-page-copy h1 { margin: 0; font-family: var(--serif); font-size: clamp(5rem, 10vw, 9.5rem); font-weight: 500; letter-spacing: -0.08em; line-height: 0.85; }
+.about-lede { max-width: 31rem; margin: 2.8rem 0 2.2rem; font-family: var(--serif); font-size: clamp(1.35rem, 2.1vw, 1.9rem); letter-spacing: -0.04em; line-height: 1.4; }
+.about-bio { max-width: 29rem; padding-left: 1.4rem; border-left: 2px solid var(--coral); }
+.about-bio p { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.92rem; line-height: 1.85; }
+.about-bio p:last-child { margin-bottom: 0; }
+.about-portrait { position: relative; aspect-ratio: 0.88; max-height: 590px; overflow: hidden; background: var(--blue); isolation: isolate; }
+.about-portrait-arc { position: absolute; z-index: 1; width: 120%; aspect-ratio: 1; top: -23%; left: -18%; border: 2px solid rgba(245, 240, 232, 0.78); border-radius: 50%; box-shadow: inset 0 0 0 48px rgba(245, 240, 232, 0.06); }
+.about-portrait-coral { position: absolute; z-index: 5; top: 12%; right: 6%; width: 42px; aspect-ratio: 1; background: var(--coral); }
+.about-portrait-panel { position: absolute; inset: 16% 10% 0 28%; z-index: 3; background: #d9d4cb; }
+.about-portrait-panel svg { display: block; width: 100%; height: 100%; }
+.about-portrait-mark { position: absolute; z-index: 6; left: 8%; bottom: 5%; color: var(--paper); font-family: var(--serif); font-size: clamp(4rem, 8vw, 7rem); font-style: italic; line-height: 1; }
+.social-section { display: grid; grid-template-columns: minmax(250px, 0.72fr) 1.28fr; gap: 8vw; padding: 4.7rem 0 7rem; border-top: 1px solid var(--line); }
+.social-heading h2 { margin: 0; font-family: var(--serif); font-size: clamp(3.8rem, 7vw, 6.8rem); font-weight: 500; letter-spacing: -0.08em; line-height: 0.86; }
+.social-list { border-top: 1px solid var(--line); }
+.social-link { display: grid; grid-template-columns: 3.2rem 1fr 1fr 2rem; align-items: center; gap: 1rem; padding: 1.15rem 0; border-bottom: 1px solid var(--line); transition: color 180ms ease, padding 180ms ease; }
+.social-link:hover { padding-left: 0.6rem; color: var(--blue); }
+.social-number { color: var(--coral); font-size: 0.72rem; }
+.social-name { font-family: var(--serif); font-size: clamp(1.35rem, 2.2vw, 2rem); }
+.social-handle { color: var(--muted); font-size: 0.8rem; }
+.social-arrow { justify-self: end; color: var(--blue); font-size: 1.3rem; }
 
 @media (max-width: 800px) {
   .site-shell { padding: 0 6vw; }
-  .hero-section, .about-intro, .about-profile, .contact-block { grid-template-columns: 1fr; }
+  .hero-section, .about-page-hero, .social-section { grid-template-columns: 1fr; }
   .hero-section { gap: 4rem; padding: 5rem 0 6rem; }
   .hero-copy h1 { white-space: normal; }
   .hero-graphic { width: min(100%, 520px); min-height: 0; }
@@ -123,12 +121,10 @@ em { color: var(--blue); font-style: normal; }
   .project-grid { grid-template-columns: 1fr; gap: 3rem; }
   .project-cover { aspect-ratio: 1.35 / 1; }
   .home-note-layout { grid-template-columns: 1fr; gap: 2rem; }
-  .about-intro { gap: 3.5rem; padding: 5rem 0 4.5rem; }
-  .about-intro h1 { font-size: clamp(4.4rem, 18vw, 8rem); }
-  .about-profile { gap: 3rem; padding: 4rem 0; }
-  .portrait-card { width: min(100%, 360px); }
-  .process-section { padding: 4.5rem 0; }
-  .process-grid { grid-template-columns: 1fr; gap: 1.6rem; }
+  .about-page-hero { gap: 4rem; padding: 5rem 0 5.5rem; }
+  .about-page-copy h1 { font-size: clamp(4.4rem, 18vw, 8rem); }
+  .about-portrait { width: min(100%, 520px); }
+  .social-section { gap: 3rem; padding: 4rem 0 5rem; }
 }
 @media (max-width: 460px) {
   .site-header { min-height: 76px; }
