@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { Playback, Survey } from "./atlas-scene";
+import { mountSolar, type Playback, type Survey } from "./atlas-scene";
 import { bodies, dayMs } from "./orbits";
 import { attachMeteorTrail } from "./meteor-trail";
 import { createReportProjection, type PrepareReport } from "./report-projection";
@@ -63,6 +63,7 @@ export default function Atlas() {
   }, []);
   useEffect(() => {
     let active = true, dispose: (() => void) | undefined;
+    if (!host.current) return;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const prepareReport:PrepareReport = (id,camera,source) => {
       const field=host.current?.parentElement;
@@ -71,9 +72,7 @@ export default function Atlas() {
       if(canvas && panel && host.current)
         return createReportProjection(canvas,panel,host.current,reducedMotion,camera,source);
     };
-    performance.mark("atlas:scene-import-start");
-    import("./atlas-scene").then(({ mountSolar }) => {
-      if (!active || !host.current) return;
+    try {
       performance.mark("atlas:scene-module-ready");
       if (reducedMotion.matches) setMode(m => ({...m, paused:true}));
       const scene = mountSolar(host.current, () => live.current, setClock, message => { if (active) setStatus(message); },
@@ -89,9 +88,10 @@ export default function Atlas() {
       dispose = scene.dispose;
       closeSurvey.current = scene.closeSurvey;
       restoreReport.current = scene.restoreReport;
-    }).catch(() => {
-      if(active){setStatus("无法启动三维视图，请检查浏览器的硬件加速设置。");setOpening("done");}
-    });
+    } catch {
+      setStatus("无法启动三维视图，请检查浏览器的硬件加速设置。");
+      setOpening("done");
+    }
     return () => { active = false; dispose?.(); closeSurvey.current=null;restoreReport.current=null; };
   }, []);
   return <main className="universe atlas solar-atlas">
