@@ -16,7 +16,7 @@ Actions 生成程序包和素材清单。服务器先按 SHA-256 验证清单中
 restrict,command="/opt/ankkaya-portfolio/deploy/update.sh"
 ```
 
-脚本由 root 持有，部署账号只可写 /var/www/ankkaya-portfolio 下的版本和链接。每次执行只接受 main 当前的完整提交 SHA，下载公开 Release 并核对 SHA-256，随后原子切换 current，再通过本机 HTTPS 验证 release.txt 与 /universe/。失败会恢复先前版本。安装或更新脚本需管理员通过已认证连接操作。
+脚本由 root 持有，部署账号只可写 /var/www/ankkaya-portfolio 下的版本和链接。每次执行只接受 main 当前的完整提交 SHA，下载公开 Release 并核对 SHA-256，随后原子切换 current，再通过本机 HTTPS 验证 release.txt 与主站首页。失败会恢复先前版本。安装或更新脚本需管理员通过已认证连接操作。
 
 ## 现网站点
 

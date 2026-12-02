@@ -20,7 +20,7 @@ check_head() {
 check_site() {
   local args=(--resolve ankkaya.top:443:127.0.0.1 -fsS --max-time 10)
   [[ $(curl "${args[@]}" "$origin/release.txt") == "$sha" ]] &&
-    curl "${args[@]}" "$origin/universe/" -o /dev/null
+    curl "${args[@]}" "$origin/" -o /dev/null
 }
 check_head
 if [[ $previous == "$target" ]]; then
@@ -39,7 +39,7 @@ if [[ ! -d $target ]]; then
   mkdir "$stage/site"
   tar -xzf "$stage/portfolio.tar.gz" --no-same-owner -C "$stage/site"
   test "$(cat "$stage/site/release.txt")" = "$sha"
-  test -s "$stage/site/universe/index.html"
+  test -s "$stage/site/index.html"
   if [[ -f "$stage/site/portfolio-assets.json" ]]; then
     python3 - "$stage/site" <<'PY'
 import hashlib

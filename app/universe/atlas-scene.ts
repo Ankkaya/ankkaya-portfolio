@@ -57,7 +57,7 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
   scene.add(dust.mesh);
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   let overviewLoaded=false,overviewShown=false,failed=false,disposed=false;
-  let overviewAt=0;
+  let overviewAt=0,firstFrameSubmitted=false;
   const warning="部分贴图加载失败，请刷新预览。";
   const manager=new T.LoadingManager(()=>{overviewLoaded=true;});
   function assetError(){
@@ -568,8 +568,13 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
     if(upload)upload();
     if(overviewShown && !upload)skyDetail.update();
     lens.render();
+    if(!firstFrameSubmitted){
+      firstFrameSubmitted=true;
+      performance.mark("atlas:first-frame-submitted");
+    }
     if(overviewLoaded && !overviewShown){
       overviewShown=true;
+      performance.mark("atlas:overview-textures-ready");
       overviewAt=performance.now();
       status(failed ? warning : "");
       onOverviewReady();

@@ -1,3 +1,8 @@
+import { preload } from "react-dom";
+import Atlas from "./universe/atlas";
+import "./universe/universe.css";
+
 export default function Home() {
-  return <><meta httpEquiv="refresh" content="0;url=/universe/"/><a href="/universe/">进入太阳系</a></>;
+  preload("/solar/preview/sky.webp", { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });
+  return <Atlas />;
 }

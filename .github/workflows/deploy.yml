@@ -27,7 +27,7 @@ jobs:
           python3 -m http.server 38080 --bind 127.0.0.1 --directory out &
           server=$!
           trap 'kill "$server"' EXIT
-          for path in / /universe/ /universe/planets/ /solar/sky-8k.webp; do
+          for path in / /solar/preview/sky.webp; do
             curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "http://127.0.0.1:38080$path" -o /dev/null
           done
           echo "$GITHUB_SHA" > out/release.txt

@@ -30,7 +30,7 @@ export default function Observatory() {
   }, [index]);
   const planet = planets[index];
   return <main className="universe">
-    <header className="universe-head"><Link href="/universe">银河系</Link><span>行星观测室</span></header>
+    <header className="universe-head"><Link href="/">银河系</Link><span>行星观测室</span></header>
     <div className="orbit-stage">
       <section className="planet-info" aria-live="polite">
         <p className="planet-class">{planet.cn} <i /> {planet.type}</p>

@@ -71,8 +71,10 @@ export default function Atlas() {
       if(canvas && panel && host.current)
         return createReportProjection(canvas,panel,host.current,reducedMotion,camera,source);
     };
+    performance.mark("atlas:scene-import-start");
     import("./atlas-scene").then(({ mountSolar }) => {
       if (!active || !host.current) return;
+      performance.mark("atlas:scene-module-ready");
       if (reducedMotion.matches) setMode(m => ({...m, paused:true}));
       const scene = mountSolar(host.current, () => live.current, setClock, message => { if (active) setStatus(message); },
         value => {
