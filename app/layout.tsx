@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "太阳系 · ankkaya",
+  title: "Ankkaya",
   description: "探索三维太阳系，观测天体运行与深空星景。",
   icons: {
     icon: "/favicon.svg",
