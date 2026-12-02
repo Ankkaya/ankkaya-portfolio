@@ -40,6 +40,30 @@ if [[ ! -d $target ]]; then
   tar -xzf "$stage/portfolio.tar.gz" --no-same-owner -C "$stage/site"
   test "$(cat "$stage/site/release.txt")" = "$sha"
   test -s "$stage/site/universe/index.html"
+  if [[ -f "$stage/site/portfolio-assets.json" ]]; then
+    python3 - "$stage/site" <<'PY'
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+site = Path(sys.argv[1])
+manifest = site / "portfolio-assets.json"
+cache = Path("/opt/ankkaya-portfolio/assets")
+for entry in json.loads(manifest.read_text()):
+    name, digest = entry["filename"], entry["hash"]
+    if not re.fullmatch(r"[a-f0-9]{64}", digest) or any(part in ("", ".", "..") for part in name.split("/")):
+        sys.exit("Invalid asset manifest")
+    blob = cache / digest
+    if not blob.is_file() or hashlib.sha256(blob.read_bytes()).hexdigest() != digest:
+        sys.exit(f"Sync the committed public asset from the local checkout: {name}")
+    dest = site / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.symlink_to(blob)
+manifest.unlink()
+PY
+  fi
   test -s "$stage/site/solar/sky-8k.webp"
   mv -T "$stage/site" "$target"
 fi

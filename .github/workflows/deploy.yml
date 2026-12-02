@@ -31,6 +31,7 @@ jobs:
             curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "http://127.0.0.1:38080$path" -o /dev/null
           done
           echo "$GITHUB_SHA" > out/release.txt
+          node deploy/assets.mjs package
           tar -C out -czf portfolio.tar.gz .
           sha256sum portfolio.tar.gz > portfolio.sha256
       - uses: actions/upload-artifact@v4
