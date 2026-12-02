@@ -1,0 +1,88 @@
+name: Publish static portfolio
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-main
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --include=optional
+      - run: npm run build:static
+      - name: Verify static routes and package the release
+        run: |
+          python3 -m http.server 38080 --bind 127.0.0.1 --directory out &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for path in / /universe/ /universe/planets/ /solar/sky-8k.webp; do
+            curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "http://127.0.0.1:38080$path" -o /dev/null
+          done
+          echo "$GITHUB_SHA" > out/release.txt
+          tar -C out -czf portfolio.tar.gz .
+          sha256sum portfolio.tar.gz > portfolio.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static-site
+          path: |
+            portfolio.tar.gz
+            portfolio.sha256
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: static-site
+      - name: Publish the verified archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="site-$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "$tag" --notes "Static site build."
+          fi
+          if [[ $(gh release view "$tag" --json isDraft --jq .isDraft) == true ]]; then
+            gh release upload "$tag" portfolio.tar.gz portfolio.sha256 --clobber
+            gh release edit "$tag" --draft=false --latest
+          fi
+  deploy:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions: {}
+    steps:
+      - name: Deploy published release over SSH
+        shell: bash
+        env:
+          DEPLOY_KEY: ${{ secrets.PORTFOLIO_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ vars.PORTFOLIO_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.PORTFOLIO_DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
+          unset DEPLOY_KEY
+          printf '%s\n' "$KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -T -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            "portfolio-deploy@$DEPLOY_HOST" "$GITHUB_SHA"

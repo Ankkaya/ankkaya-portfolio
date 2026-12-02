@@ -1,0 +1,52 @@
+.universe {
+  --space-line: #ffffff29;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: hidden;
+  padding: 0 clamp(22px,5vw,90px);
+  background: radial-gradient(ellipse at 74% 42%, #1a2634 0%,transparent 51%), linear-gradient(115deg,#0c1119,#080d15 58%,#111922);
+  color: #f6f3e9;
+}
+.universe::before {
+  content: ""; position: absolute; inset: 0; z-index:-1; opacity:.72;
+  background-image: radial-gradient(ellipse at 27px 42px,#eee5ce 0 .8px,transparent 1.2px),radial-gradient(ellipse at 77px 60px,#ccd4e5 0 .6px,transparent 1px),radial-gradient(ellipse at 90px 12px,#fff9 0 1px,transparent 1.5px);
+  background-size: 137px 183px,89px 113px,307px 269px;
+}
+.universe-head,.orbit-footer {display:flex;align-items:center;justify-content:space-between;gap:18px;}
+.universe-head {padding:24px 0;border-bottom:1px solid var(--space-line);}
+.universe-head a {font: bold 28px Georgia,serif;letter-spacing:-.06em;}
+.universe-head span,.planet-class,.orbit-tools span {font-size:14px;color:#c0c4c7;}
+.orbit-stage {flex:1;display:grid;grid-template-columns:34% 66%;align-items:center;min-height:520px;}
+.planet-info {position:relative;z-index:1;}
+.planet-class {display:flex;align-items:center;gap:12px;color:#d3bc99;}
+.planet-class i {width:25px;height:1px;background:currentColor;}
+.planet-info h1 {font:normal clamp(60px,7.3vw,124px)/1.1 Georgia,serif;letter-spacing:-.075em;margin:14px 0 26px;}
+.planet-note {max-width:23em;color:#c4c9cd;font-size:16px;line-height:1.9;text-wrap:pretty;}
+.planet-info dl {display:flex;gap:clamp(25px,3vw,65px);margin-top:34px;}
+.planet-info dt {font-size:13px;color:#a1aab2;}
+.planet-info dd {margin:6px 0 0;font:28px Georgia,serif;}
+.planet-info small {font:13px var(--sans);color:#c4c9cd;}
+.planet-view {height:clamp(380px,67vh,840px);position:relative;touch-action:none;cursor:grab;display:grid;place-items:center;min-width:0;}
+.planet-view:active {cursor:grabbing;}
+.planet-view canvas {position:absolute;inset:0;display:block;}
+.planet-fallback {width:42%;aspect-ratio:1;border-radius:50%;background-image:radial-gradient(at 22% 18%,#ffffff45,transparent 38%,#070b14e8 90%);}
+.orbit-footer {border-top:1px solid var(--space-line);padding:22px 0 28px;flex-wrap:wrap;}
+.orbit-footer nav,.orbit-tools {display:flex;align-items:center;gap:6px;}
+.orbit-footer button {cursor:pointer;border:1px solid transparent;color:#bcc3ca;padding:9px 14px;border-radius:30px;font-size:14px;}
+.orbit-footer button:hover,.orbit-footer button[aria-pressed=true] {background:#ffffff0e;border-color:#ffffff45;color:#fff;}
+.orbit-footer nav i {display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;}
+.orbit-tools span {margin-right:10px;}
+.orbit-tools button {border-color:var(--space-line);}
+.orbit-tools button:disabled {opacity:.45;}
+.universe :focus-visible {outline:2px solid #ebcd98;outline-offset:3px;}
+@media(max-width:740px) {
+  .orbit-stage {grid-template-columns:1fr;min-height:0;align-content:center;}
+  .planet-view {grid-row:1;height:clamp(210px,36svh,390px);}
+  .planet-info {padding:0 0 26px;}
+  .planet-info h1 {font-size:60px;margin:6px 0 12px;}
+  .planet-info dl {margin-top:18px;}
+  .orbit-footer {padding:16px 0;}
+}
