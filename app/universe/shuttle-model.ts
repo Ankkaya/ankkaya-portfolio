@@ -124,37 +124,41 @@ export function buildMusicShuttle(display:T.Texture){
   const fallback=buildFallbackShuttle(display,hoverAmount);
   fallback.root.name="preview-hull";airframe.add(fallback.root);
   let disposed=false,bodyMaterial:T.MeshStandardMaterial|undefined;
-  // Keep the encounter interactive during the initial model download.
-  new GLTFLoader().load("/solar/music-shuttle.glb",({scene:hull})=>{
-    if(disposed){releaseMeshes(hull,display);return;}
-    hull.name="meshy-orbiter";
-    hull.traverse(object=>{
-      if(!(object instanceof T.Mesh) || !(object.material instanceof T.MeshStandardMaterial))return;
-      bodyMaterial=object.material;
-      object.material.emissive.set(0xffffff);
-      object.material.emissiveMap=object.material.map;
-      object.material.emissiveIntensity=.68;
-      object.material.onBeforeCompile=shader=>{
-        shader.uniforms.shuttleHover=hoverAmount;
-        shader.fragmentShader="uniform float shuttleHover;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",hoverRim);
-      };
-    });
-    // Meshy produced two recessed side panels. Seat each display behind its raised bezel.
-    const {screen}=fallback;
-    screen.removeFromParent();
-    screen.geometry.dispose();
-    screen.geometry=new T.PlaneGeometry(.832,.157);
-    screen.position.set(.066,-.109,.1275);
-    hull.add(screen);
-    const opposite=screen.clone();
-    opposite.rotation.y=Math.PI;opposite.position.z=-.1285;hull.add(opposite);
-    hull.scale.setScalar(3.85);hull.position.y=.43;
-    airframe.remove(fallback.root);releaseMeshes(fallback.root,display);
-    exhaust.attach(true);airframe.add(hull);root.updateMatrixWorld(true);
-  },undefined,()=>{/* The preview hull remains playable if the local asset fails to load. */});
+  let requested=false;
+  function loadFullModel(){
+    if(disposed || requested)return;
+    requested=true;
+    new GLTFLoader().load("/solar/music-shuttle.glb",({scene:hull})=>{
+      if(disposed){releaseMeshes(hull,display);return;}
+      hull.name="meshy-orbiter";
+      hull.traverse(object=>{
+        if(!(object instanceof T.Mesh) || !(object.material instanceof T.MeshStandardMaterial))return;
+        bodyMaterial=object.material;
+        object.material.emissive.set(0xffffff);
+        object.material.emissiveMap=object.material.map;
+        object.material.emissiveIntensity=.68;
+        object.material.onBeforeCompile=shader=>{
+          shader.uniforms.shuttleHover=hoverAmount;
+          shader.fragmentShader="uniform float shuttleHover;\n"+shader.fragmentShader.replace("#include <opaque_fragment>",hoverRim);
+        };
+      });
+      // Meshy produced two recessed side panels. Seat each display behind its raised bezel.
+      const {screen}=fallback;
+      screen.removeFromParent();
+      screen.geometry.dispose();
+      screen.geometry=new T.PlaneGeometry(.832,.157);
+      screen.position.set(.066,-.109,.1275);
+      hull.add(screen);
+      const opposite=screen.clone();
+      opposite.rotation.y=Math.PI;opposite.position.z=-.1285;hull.add(opposite);
+      hull.scale.setScalar(3.85);hull.position.y=.43;
+      airframe.remove(fallback.root);releaseMeshes(fallback.root,display);
+      exhaust.attach(true);airframe.add(hull);root.updateMatrixWorld(true);
+    },undefined,()=>{/* The preview hull remains playable if the local asset fails to load. */});
+  }
   const attitude=new T.Vector3(),targetAttitude=new T.Vector3();
   let untilGust=0;
-  return {root,airframe,
+  return {root,airframe,loadFullModel,
     updateFlight(dt:number,thrust:number,proximity:number,reduced:boolean){
       exhaust.update(dt,thrust,proximity,reduced);
       untilGust-=dt;

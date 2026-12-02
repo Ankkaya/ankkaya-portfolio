@@ -256,7 +256,7 @@ export function createMusicShuttle(scene:T.Scene,camera:T.PerspectiveCamera,cont
     const p=scratch.copy(root.position).project(camera);
     return Math.abs(p.x)>1.18 || Math.abs(p.y)>1.18 || p.z>1 || p.z< -1;
   }
-  return {locked,click,hit,key,leave,reset,update,velocity,canScroll,scroll:display.scroll,
+  return {loadFullModel:model.loadFullModel,locked,click,hit,key,leave,reset,update,velocity,canScroll,scroll:display.scroll,
     hover(value:boolean){highlight=value;},
     dispose(){model.dispose();display.dispose();}
   };

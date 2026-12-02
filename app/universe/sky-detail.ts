@@ -2,7 +2,7 @@ import * as T from "three";
 import { loadDetailImage, releaseImage, type DetailImage } from "./detail-image";
 import type { createStarSky, SkySample } from "./star-twinkle";
 
-export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,onError:()=>void){
+export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.WebGLRenderer,camera:T.PerspectiveCamera,onError:()=>void,onDownloadsFinished:()=>void){
   const root=new T.Group(),detail=new T.Group();
   const geometry=new T.SphereGeometry(600,96,64),uv=geometry.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
@@ -20,7 +20,7 @@ export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.
   });
   const rotation=new T.Quaternion(),view=new T.Quaternion(),ray=new T.Vector3(),forward=new T.Vector3();
   const priorities=new Float32Array(total);
-  let installed=0;
+  let installed=0,settled=0;
   sky.setDetailSampler((u,v)=>samples[Math.min(rows-1,Math.floor(v*rows))*columns+Math.min(columns-1,Math.floor(u*columns))]);
   function nextInView(){
     root.getWorldQuaternion(rotation).invert().multiply(camera.getWorldQuaternion(view));
@@ -48,7 +48,9 @@ export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.
     loadDetailImage(`sky-detail/${row}-${col}.webp`,false,abort.signal).then(image=>{
       if(abort.signal.aborted)releaseImage(image);
       else ready.push({index,image});
-    }).catch(()=>{if(!abort.signal.aborted){onError();fetchNext();}});
+    }).catch(()=>{if(!abort.signal.aborted){onError();fetchNext();}}).finally(()=>{
+      if(!abort.signal.aborted && ++settled===total)onDownloadsFinished();
+    });
   }
   function update(){
     const item=ready.shift();

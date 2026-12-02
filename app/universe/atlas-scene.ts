@@ -102,7 +102,7 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
   const skyMap=texture("preview/sky.webp");
   skyMap.wrapS=T.RepeatWrapping;
   const starSky=createStarSky(skyMap,camera,obliquity,renderer.getPixelRatio());
-  const skyDetail=createSkyDetail(starSky,renderer,camera,assetError);
+  const skyDetail=createSkyDetail(starSky,renderer,camera,assetError,()=>shuttle.loadFullModel());
   const sky=skyDetail.root;
   sky.rotation.x=-obliquity;
   sky.renderOrder=-10;

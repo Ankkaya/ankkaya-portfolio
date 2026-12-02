@@ -27,38 +27,40 @@ function cassiopeia(){
 export function createDeepSkyTour(camera:T.PerspectiveCamera,load:(name:string)=>T.Texture<HTMLImageElement>){
   const root=new T.Group(),constellation=cassiopeia();
   root.add(constellation);
-  const subjects=stops.map((stop,i)=>{
-    const photo=stop.photo ? load(stop.photo) : null;
-    const volume=createDeepSkyVolume(photo,stop.tint,stop.radius,i+1);
-    volume.mesh.name=stop.name;
-    root.add(volume.mesh);
-    return {...stop,photo,...volume};
-  });
+  const subjects=stops.map((stop,i)=>({
+    ...stop,seed:i+1,position:new T.Vector3(),
+    texture:null as T.Texture<HTMLImageElement>|null,
+    volume:null as ReturnType<typeof createDeepSkyVolume>|null
+  }));
+  const orientation=new T.Matrix4();
   const origin=new T.Vector3(),course=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(),offset=new T.Vector3();
   const frustum=new T.Frustum(),viewProjection=new T.Matrix4();
   let departed=false,progress=0,height=600;
   function reset(){
     departed=false;progress=0;constellation.visible=false;
-    for(const item of subjects)item.mesh.visible=false;
+    for(const item of subjects)if(item.volume)item.volume.mesh.visible=false;
   }
   function advance(heading:T.Vector3){
     if(departed || camera.position.length()<=heliopauseAU)return;
     // Establish the route once. Turning or reversing never repositions a destination.
     departed=true;origin.copy(camera.position);course.copy(heading).normalize();
-    const orientation=new T.Matrix4().lookAt(origin,offset.copy(origin).add(course),camera.up);
+    orientation.lookAt(origin,offset.copy(origin).add(course),camera.up);
     right.setFromMatrixColumn(orientation,0);
     up.setFromMatrixColumn(orientation,1);
     for(const [i,item] of subjects.entries()){
-      item.mesh.position.copy(origin).addScaledVector(course,item.at)
+      item.position.copy(origin).addScaledVector(course,item.at)
         .addScaledVector(right,(i%2 ? -.16 : .16)*item.radius);
-      item.mesh.quaternion.setFromRotationMatrix(orientation);
+      if(item.volume){
+        item.volume.mesh.position.copy(item.position);
+        item.volume.mesh.quaternion.setFromRotationMatrix(orientation);
+      }
     }
   }
 
   function limitStep(step:number,seconds:number){
     if(!departed)return step;
     for(const item of subjects){
-      const distance=camera.position.distanceTo(item.mesh.position);
+      const distance=camera.position.distanceTo(item.position);
       const thickness=item.radius*Math.min(1,item.depth);
       // Slow enough to see a crossing, with positive speed all the way through the core.
       step=Math.min(step,seconds*.72*Math.max(thickness*.65,distance-item.radius*.30));
@@ -76,19 +78,29 @@ export function createDeepSkyTour(camera:T.PerspectiveCamera,load:(name:string)=
     frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const focal=height*camera.projectionMatrix.elements[5]/2;
     for(const item of subjects){
-      const distance=camera.position.distanceTo(item.mesh.position);
-      const image=item.photo?.image,aspect=image?.width ? image.height/image.width : 1;
-      item.mesh.scale.set(item.radius,item.radius*aspect,item.radius*item.depth);
+      const distance=camera.position.distanceTo(item.position);
+      if(!item.volume){
+        if(distance>item.range*2)continue;
+        item.texture=item.photo ? load(item.photo) : null;
+        item.volume=createDeepSkyVolume(item.texture,item.tint,item.radius,item.seed);
+        const {mesh}=item.volume;
+        mesh.name=item.name;
+        mesh.position.copy(item.position);
+        mesh.quaternion.setFromRotationMatrix(orientation);
+        root.add(mesh);
+      }
+      const {mesh,update:updateVolume}=item.volume;
+      const image=item.texture?.image,aspect=image?.width ? image.height/image.width : 1;
+      mesh.scale.set(item.radius,item.radius*aspect,item.radius*item.depth);
       // Test the ellipsoid itself: a thin disk can already be behind the eye
       // while a bounding sphere of the same width still includes the camera.
-      const axes=item.mesh.scale;
-      item.mesh.visible=distance<item.range && frustum.planes.every(plane=>{
+      const axes=mesh.scale;
+      mesh.visible=distance<item.range && frustum.planes.every(plane=>{
         const n=plane.normal;
         const extent=Math.hypot(n.dot(right)*axes.x,n.dot(up)*axes.y,n.dot(course)*axes.z);
-        return plane.distanceToPoint(item.mesh.position)>=-extent;
+        return plane.distanceToPoint(item.position)>=-extent;
       });
-      if(!item.mesh.visible)continue;
-      item.update(camera,distance,item.range,focal);
+      if(mesh.visible)updateVolume(camera,distance,item.range,focal);
     }
   }
   return {root,advance,limitStep,update,reset,resize(viewHeight:number){height=Math.max(1,viewHeight);},
