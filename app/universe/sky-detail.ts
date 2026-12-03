@@ -40,10 +40,12 @@ export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.
     for(let i=0;i<total;i++)priorities[i]+=forward.dot(centers[i]);
   }
   function fillQueue(){
-    if(abort.signal.aborted || !pending.length || inFlight>=4 || ready.length+inFlight>=8)return;
+    // Give the first visible tiles and startup assets room before filling the wider queue.
+    const concurrency=installed<2 && settled<4 ? 2 : 4;
+    if(abort.signal.aborted || !pending.length || inFlight>=concurrency || ready.length+inFlight>=8)return;
     rankTiles();
     pending.sort((a,b)=>priorities[a]-priorities[b]);
-    while(pending.length && inFlight<4 && ready.length+inFlight<8){
+    while(pending.length && inFlight<concurrency && ready.length+inFlight<8){
       const index=pending.pop()!,col=index%columns,row=Math.floor(index/columns);
       inFlight++;
       loadDetailImage(`sky-detail/${row}-${col}.webp`,false,abort.signal).then(image=>{
