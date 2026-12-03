@@ -25,12 +25,19 @@ export function createStarSky(map:T.Texture<HTMLImageElement>,camera:T.Perspecti
     fragmentShader:`
       varying vec2 skyUV;
       uniform sampler2D skyMap;
+      #ifdef SKY_TILE
+        uniform sampler2D baseMap;
+        uniform float detailMix;
+      #endif
       uniform vec4 mapUV;
       uniform vec2 star;
       uniform vec3 tint;
       uniform float pulse,pixelRatio,skyBrightness;
       void main(){
         vec3 sky=texture2D(skyMap,skyUV*mapUV.xy+mapUV.zw).rgb;
+        #ifdef SKY_TILE
+          if(detailMix<1.)sky=mix(texture2D(baseMap,skyUV).rgb,sky,detailMix);
+        #endif
         if(pulse>0.){
           vec2 d=skyUV-star;
           d.x-=floor(d.x+.5);
@@ -117,7 +124,8 @@ export function createStarSky(map:T.Texture<HTMLImageElement>,camera:T.Perspecti
   }
   function tileMaterial(tile:T.Texture,uv:T.Vector4){
     return new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
-      uniforms:{...material.uniforms,skyMap:{value:tile},mapUV:{value:uv}},
+      defines:{SKY_TILE:1},
+      uniforms:{...material.uniforms,baseMap:{value:map},detailMix:{value:0},skyMap:{value:tile},mapUV:{value:uv}},
       vertexShader:material.vertexShader,fragmentShader:material.fragmentShader});
   }
   return {material,update,tileMaterial,setDetailSampler(sample:NonNullable<typeof detailSampler>){detailSampler=sample;}};

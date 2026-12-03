@@ -80,6 +80,7 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
   scene.add(deepSky.root);
   const requests:{body:number;start:()=>void}[]=[],uploads:(()=>void)[]=[];
   let outstanding=0;
+  let lastUploadWasSky=false;
   const detailAbort=new AbortController();
   function progressiveMap(body:number,name:string,apply:(map:T.Texture)=>void){
     requests.push({body,start(){
@@ -564,9 +565,8 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
         }else i++;
       }
     }
-    const upload=uploads.shift();
-    if(upload)upload();
-    if(overviewShown && !upload)skyDetail.update();
+    lastUploadWasSky=overviewShown && skyDetail.update(now,!uploads.length || !lastUploadWasSky);
+    if(!lastUploadWasSky)uploads.shift()?.();
     lens.render();
     if(!firstFrameSubmitted){
       firstFrameSubmitted=true;
