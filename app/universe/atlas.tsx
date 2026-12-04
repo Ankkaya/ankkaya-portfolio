@@ -52,7 +52,8 @@ export default function Atlas() {
   },[controlsHidden]);
   const [clock, setClock] = useState("");
   const [status, setStatus] = useState("");
-  const [opening,setOpening]=useState<"loading"|"leaving"|"done">("done");
+  const [opening,setOpening]=useState<"loading"|"leaving"|"done">("loading");
+  const [openingProgress,setOpeningProgress]=useState(0);
   const finishOpening=useCallback(()=>setOpening("done"),[]);
   const live = useRef(mode);
   useEffect(() => { live.current = mode; }, [mode]);
@@ -84,7 +85,7 @@ export default function Atlas() {
         ()=>{
           if(!active)return;
           setControlsPhase(phase=>phase==="hidden"?phase:"closing");
-        });
+        },percent=>{if(active)setOpeningProgress(percent);});
       dispose = scene.dispose;
       closeSurvey.current = scene.closeSurvey;
       restoreReport.current = scene.restoreReport;
@@ -95,7 +96,7 @@ export default function Atlas() {
     return () => { active = false; dispose?.(); closeSurvey.current=null;restoreReport.current=null; };
   }, []);
   return <main className="universe atlas solar-atlas">
-    {opening!=="done" && <Opening leaving={opening==="leaving"} onFinish={finishOpening}/>}
+    {opening!=="done" && <Opening leaving={opening==="leaving"} progress={openingProgress} onFinish={finishOpening}/>}
     <header className="universe-head" inert={opening==="loading"}>
       <MeteorWordmark active={opening==="done"}/>
     </header>

@@ -45,9 +45,11 @@ function equatorial(ra:number,dec:number) {
 
 export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:string)=>void, status:(message:string)=>void,
   survey:(value:Survey|null)=>void, prepareReport:PrepareReport, removeReport:(id:number)=>void,
-  onOverviewReady:()=>void, onShuttleInspect:(value:boolean)=>void, onScreenPress:()=>void, onShuttleDepartureStart:()=>void) {
+  onOverviewReady:()=>void, onShuttleInspect:(value:boolean)=>void, onScreenPress:()=>void, onShuttleDepartureStart:()=>void,
+  onOverviewProgress?:(percent:number)=>void) {
   const renderer = new T.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const touchDisplay=matchMedia("(pointer: coarse)").matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,touchDisplay ? 1.5 : 2));
   host.appendChild(renderer.domElement);
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(42,1,.001,1400);
@@ -60,6 +62,7 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
   let overviewAt=0,firstFrameSubmitted=false;
   const warning="部分贴图加载失败，请刷新预览。";
   const manager=new T.LoadingManager(()=>{overviewLoaded=true;});
+  manager.onProgress=(_url,loaded,total)=>onOverviewProgress?.(Math.floor(loaded/total*95));
   function assetError(){
     if(disposed)return;
     failed=true;
@@ -285,7 +288,8 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
     if(!inView && !onReport)return;
     reportView?.interrupt();
     const shuttlePart=inView && !shuttle.locked() ? shuttle.hit(e.clientX,e.clientY,e.pointerType)?.object.name : undefined;
-    const canFly=inView && !shuttle.locked() && shuttlePart===undefined && e.pointerType==="mouse" && e.buttons===1 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
+    const primaryPress=e.pointerType==="touch" || (e.pointerType==="mouse" && e.buttons===1);
+    const canFly=inView && !onReport && !shuttle.locked() && shuttlePart===undefined && primaryPress && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
     tap={id:e.pointerId,x:e.clientX,y:e.clientY,holdAt:canFly ? performance.now()+holdDelay : Infinity,onReport,shuttlePart};
     if(inView && shuttle.canScroll(e.clientX,e.clientY))menuDrag={lastY:e.clientY,moved:false};
     if(menuDrag) controls.enableRotate=false;
@@ -302,7 +306,7 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
       if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6) cancelPointer();
       else if(Number.isFinite(tap.holdAt)) controls.enableRotate=false;
     }
-    if(flying && e.buttons!==1) cancelPointer();
+    if(flying && e.pointerType==="mouse" && e.buttons!==1) cancelPointer();
     pointing=e.pointerType==="mouse" && e.buttons===0;
     pointer.set(e.clientX,e.clientY);
   }
@@ -338,7 +342,7 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
         if(active?.projection?.contains(e.clientX,e.clientY))restoreReport();
         return;
       }
-      const i=pickBody();
+      const i=pickBody(e.pointerType==="touch" ? 20 : 8);
       if(i>=0)launchProbe(i);
     }
   }
@@ -362,13 +366,13 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
   window.addEventListener("blur",leaveView);
   document.addEventListener("visibilitychange",visibilityChanged);
 
-  function pickBody(){
+  function pickBody(tolerance=8){
     const box=renderer.domElement.getBoundingClientRect();
     const x=pointer.x-box.left, y=pointer.y-box.top;
     if(x<0 || y<0 || x>=box.width || y>=box.height)return -1;
     ndc.set(2*x/box.width-1,1-2*y/box.height);
     picker.setFromCamera(ndc,camera);
-    let hit=-1, near=-1, closest=Infinity, nearestPixels=8;
+    let hit=-1, near=-1, closest=Infinity, nearestPixels=tolerance;
     for(const [i,body] of stars.entries()){
       if(body.identification<=.05)continue;
       projected.copy(body.anchor.position).project(camera);
@@ -383,7 +387,7 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
       if(depth<closest){closest=depth;hit=i;}
       // A small screen-space tolerance makes the inner planets usable in overview.
       const pixels=Math.hypot((projected.x-ndc.x)*box.width/2,(projected.y-ndc.y)*box.height/2);
-      if(pixels<nearestPixels && pixels<8*body.identification){nearestPixels=pixels;near=i;}
+      if(pixels<nearestPixels && pixels<tolerance*body.identification){nearestPixels=pixels;near=i;}
     }
     return hit>=0 ? hit : near;
   }
