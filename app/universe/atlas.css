@@ -307,3 +307,22 @@ body:has(.atlas-opening) {overflow:hidden;}
   .atlas-controls :is(.atlas-icon-key,.atlas-playback) {min-width:44px;}
   .survey-card header button {min-width:44px;min-height:44px;}
 }
+@media(max-width:700px){
+  .atlas-controls {
+    --control-height:44px;
+    justify-content:center;
+    flex-wrap:nowrap;
+    gap:clamp(4px,1.5vw,10px);
+    padding-bottom:calc(12px + env(safe-area-inset-bottom));
+  }
+  .atlas-controls :is(.atlas-picker,.atlas-playback,.atlas-icon-key) {
+    display:grid;
+    place-items:center;
+    flex:none;
+    width:44px;
+    height:44px;
+    padding:0;
+  }
+  .atlas-controls :is(.atlas-picker-value,.atlas-picker-chevron) {display:none;}
+  .atlas-controls details {margin-left:0;}
+}

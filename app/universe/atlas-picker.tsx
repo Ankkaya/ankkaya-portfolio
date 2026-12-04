@@ -13,7 +13,7 @@ export function AtlasPicker({label,value,options,onChange,children}:Props){
   return <Select.Root value={String(value)} onValueChange={next=>onChange(Number(next))}>
     <Select.Trigger className="atlas-picker" aria-label={label} title={label}>
       {children}
-      <Select.Icon aria-hidden="true"><svg width="10" height="6" viewBox="0 0 10 6">
+      <Select.Icon className="atlas-picker-chevron" aria-hidden="true"><svg width="10" height="6" viewBox="0 0 10 6">
         <path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5"/>
       </svg></Select.Icon>
     </Select.Trigger>

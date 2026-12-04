@@ -145,7 +145,7 @@ export default function Atlas() {
           <path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5"/>
           <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>
         </svg>
-        {targetOptions.find(([id])=>id===mode.focus)?.[1]}
+        <span className="atlas-picker-value">{targetOptions.find(([id])=>id===mode.focus)?.[1]}</span>
       </AtlasPicker>
       <button type="button" className="atlas-playback" data-paused={mode.paused || undefined}
         aria-label={mode.paused?"继续模拟":"暂停模拟"} title={mode.paused?"继续模拟":"暂停模拟"}
@@ -161,7 +161,7 @@ export default function Atlas() {
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M18.8 7a8.5 8.5 0 1 0 0 10M11.5 6.5V12l3.3-1.8M16.5 10l2 2-2 2M20.5 10l2 2-2 2"/>
         </svg>
-        <b>{mode.speed.toLocaleString("en-US")}×</b>
+        <b className="atlas-picker-value">{mode.speed.toLocaleString("en-US")}×</b>
       </AtlasPicker>
       <button type="button" className="atlas-icon-key" aria-label="显示轨道" aria-pressed={mode.tracks}
         title={mode.tracks?"隐藏轨道":"显示轨道"} onClick={()=>setMode(previous=>({...previous,tracks:!previous.tracks}))}>
