@@ -60,9 +60,10 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
   const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
   let overviewLoaded=false,overviewShown=false,failed=false,disposed=false;
   let overviewAt=0,firstFrameSubmitted=false;
+  let openingReady=false,openingPercent=0;
   const warning="部分贴图加载失败，请刷新预览。";
   const manager=new T.LoadingManager(()=>{overviewLoaded=true;});
-  manager.onProgress=(_url,loaded,total)=>onOverviewProgress?.(Math.floor(loaded/total*95));
+  manager.onProgress=(_url,loaded,total)=>onOverviewProgress?.(Math.floor(loaded/total*75));
   function assetError(){
     if(disposed)return;
     failed=true;
@@ -518,7 +519,7 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
       if(!shuttle.locked()){camera.position.add(offset);controls.target.add(offset);}
     }
     prevTarget.copy(target);
-    if(!shuttle.locked())driftView(deltaMs,paused,target);
+    if(!shuttle.locked() && openingReady)driftView(deltaMs,paused,target);
     const trackingBlend=shuttle.update(deltaMs,now);
     dust.mesh.visible=false;
     if(trackingBlend>0 && !reducedMotion.matches){
@@ -581,8 +582,16 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
       performance.mark("atlas:overview-textures-ready");
       overviewAt=performance.now();
       status(failed ? warning : "");
-      onOverviewReady();
       skyDetail.load();
+    }
+    if(overviewShown && !openingReady){
+      const coverage=skyDetail.viewportProgress();
+      const percent=Math.floor(75+coverage*24);
+      if(percent>openingPercent){openingPercent=percent;onOverviewProgress?.(percent);}
+      if(coverage===1){
+        openingReady=true;
+        onOverviewReady();
+      }
     }
     const overReport=pointing && active?.projection?.contains(pointer.x,pointer.y);
     const overShuttle=pointing && (!overReport || shuttle.locked()) && !!shuttle.hit(pointer.x,pointer.y);

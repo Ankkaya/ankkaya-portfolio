@@ -21,7 +21,13 @@ export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.
   });
   const rotation=new T.Quaternion(),view=new T.Quaternion(),ray=new T.Vector3(),forward=new T.Vector3();
   const priorities=new Float32Array(total);
-  const fading:{mix:T.IUniform<number>;start:number}[]=[];
+  const viewportFrustum=new T.Frustum(),viewportMatrix=new T.Matrix4();
+  const tileBounds=centers.map(center=>new T.Sphere(center.clone().multiplyScalar(600),
+    1200*Math.sin((Math.PI/columns+Math.PI/(2*rows))/2)));
+  const inViewport=new Uint8Array(total);
+  const unavailable=new Set<number>();
+  const completed=new Set<number>();
+  const fading:{index:number;mix:T.IUniform<number>;start:number}[]=[];
   let installed=0,settled=0,inFlight=0;
   sky.setDetailSampler((u,v)=>samples[Math.min(rows-1,Math.floor(v*rows))*columns+Math.min(columns-1,Math.floor(u*columns))]);
   function rankTiles(){
@@ -29,6 +35,8 @@ export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.
     forward.set(0,0,-1).applyQuaternion(rotation);
     priorities.fill(0);
     const projection=camera.projectionMatrix.elements;
+    viewportMatrix.makeRotationFromQuaternion(view.copy(rotation).invert());
+    viewportFrustum.setFromProjectionMatrix(viewportMatrix.premultiply(camera.projectionMatrix));
     // Sample screen rays in the rotated sky's frame, including the exact center.
     for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){
       ray.set(x*.49/projection[0],y*.49/projection[5],-1).normalize().applyQuaternion(rotation);
@@ -37,7 +45,10 @@ export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.
       const index=Math.min(rows-1,Math.floor(v*rows))*columns+Math.min(columns-1,Math.floor(u*columns));
       priorities[index]=Math.max(priorities[index],x===0 && y===0 ? 6 : 3);
     }
-    for(let i=0;i<total;i++)priorities[i]+=forward.dot(centers[i]);
+    for(let i=0;i<total;i++){
+      inViewport[i]=Number(viewportFrustum.intersectsSphere(tileBounds[i]));
+      priorities[i]+=forward.dot(centers[i])+inViewport[i]*8;
+    }
   }
   function fillQueue(){
     // Give the first visible tiles and startup assets room before filling the wider queue.
@@ -48,10 +59,11 @@ export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.
     while(pending.length && inFlight<concurrency && ready.length+inFlight<8){
       const index=pending.pop()!,col=index%columns,row=Math.floor(index/columns);
       inFlight++;
-      loadDetailImage(`sky-detail/${row}-${col}.webp`,false,abort.signal).then(image=>{
+      const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(12_000)]);
+      loadDetailImage(`sky-detail/${row}-${col}.webp`,false,signal).then(image=>{
         if(abort.signal.aborted)releaseImage(image);
         else ready.push({index,image});
-      }).catch(()=>{if(!abort.signal.aborted)onError();}).finally(()=>{
+      }).catch(()=>{if(!abort.signal.aborted){unavailable.add(index);onError();}}).finally(()=>{
         inFlight--;
         if(abort.signal.aborted)return;
         if(++settled===total)onDownloadsFinished();
@@ -63,7 +75,7 @@ export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.
     for(let i=fading.length-1;i>=0;i--){
       const fade=fading[i];
       fade.mix.value=T.MathUtils.smoothstep(now-fade.start,0,220);
-      if(fade.mix.value===1)fading.splice(i,1);
+      if(fade.mix.value===1){completed.add(fade.index);fading.splice(i,1);}
     }
     if(installed===total && !fading.length)base.visible=false;
     if(!ready.length || !allowUpload)return false;
@@ -85,12 +97,21 @@ export function createSkyDetail(sky:ReturnType<typeof createStarSky>,renderer:T.
     samples[index]={image,left,top,width,height};
     const patch=new T.Mesh(patchGeometry,material);
     patch.layers.mask=root.layers.mask;patch.renderOrder=-9;detail.add(patch);
-    fading.push({mix:material.uniforms.detailMix,start:now});
+    fading.push({index,mix:material.uniforms.detailMix,start:now});
     installed++;
     fillQueue();
     return true;
   }
-  return {root,load:fillQueue,update,dispose(){
+  function viewportProgress(){
+    rankTiles();
+    let required=0,readyCount=0;
+    for(let i=0;i<total;i++)if(inViewport[i]){
+      required++;
+      if(completed.has(i)||unavailable.has(i))readyCount++;
+    }
+    return required ? readyCount/required : 1;
+  }
+  return {root,load:fillQueue,update,viewportProgress,dispose(){
     abort.abort();
     for(const tile of ready)if(tile.image)releaseImage(tile.image);
     for(const map of textures){map.dispose();releaseImage(map.image);}
