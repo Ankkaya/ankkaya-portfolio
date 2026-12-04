@@ -52,7 +52,7 @@ export default function Atlas() {
   },[controlsHidden]);
   const [clock, setClock] = useState("");
   const [status, setStatus] = useState("");
-  const [opening,setOpening]=useState<"loading"|"done">("loading");
+  const [opening,setOpening]=useState<"loading"|"launching"|"done">("loading");
   const [openingProgress,setOpeningProgress]=useState(0);
   const finishOpening=useCallback(()=>setOpening("done"),[]);
   const live = useRef(mode);
@@ -80,7 +80,7 @@ export default function Atlas() {
         value => {
           if(value?.phase==="report")setReports(previous=>[...previous,value]);
         },prepareReport,id=>setReports(previous=>previous.filter(item=>item.id!==id)),
-        ()=>{if(active)finishOpening();},setAboard,
+        ()=>{if(active)setOpening(current=>current==="loading" ? "launching" : current);},setAboard,
         ()=>{if(active)setControlsPhase(phase=>phase==="visible"?phase:"tuning");},
         ()=>{
           if(!active)return;
@@ -96,11 +96,11 @@ export default function Atlas() {
     return () => { active = false; dispose?.(); closeSurvey.current=null;restoreReport.current=null; };
   }, [finishOpening]);
   return <main className="universe atlas solar-atlas">
-    {opening==="loading" && <Opening progress={openingProgress} onFinish={finishOpening}/>}
-    <header className="universe-head" inert={opening==="loading"}>
+    {opening!=="done" && <Opening launching={opening==="launching"} progress={openingProgress} onFinish={finishOpening}/>}
+    <header className="universe-head" inert={opening!=="done"}>
       <MeteorWordmark active={opening==="done"}/>
     </header>
-    <section className="atlas-field" data-aboard={aboard || undefined} inert={opening==="loading"}>
+    <section className="atlas-field" data-aboard={aboard || undefined} inert={opening!=="done"}>
       <div className="atlas-canvas" ref={host} tabIndex={0} role="region" aria-label="太阳系三维视图，长按前进，拖动旋转，点击天体或按回车探测。点击航天飞机或按 M 召它飞近。点击机载屏幕的曲名或按回车打开歌单和底部控制栏。在屏幕上滚动或拖动歌单，点击歌曲播放。空格播放或暂停，右方向键换曲，Esc 返回。">
         <svg className="atlas-meteor" ref={meteor} aria-hidden="true" fill="none" strokeLinecap="round">
           {Array.from({ length: 8 }, (_, i) => (
@@ -137,7 +137,7 @@ export default function Atlas() {
       </div>
     </section>
     {!controlsHidden && <footer className="atlas-controls" data-closing={closing || undefined}
-      data-tuning={controlsPhase!=="visible" || undefined} inert={opening==="loading" || controlsPhase!=="visible"}>
+      data-tuning={controlsPhase!=="visible" || undefined} inert={opening!=="done" || controlsPhase!=="visible"}>
       <ShuttleSignal closing={closing} onFinish={finishSignal}/>
       <AtlasPicker label="观测目标" value={mode.focus} options={targetOptions}
         onChange={focus=>setMode(previous=>({...previous,focus}))}>

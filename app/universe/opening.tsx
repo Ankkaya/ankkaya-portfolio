@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export function Opening({progress,onFinish}:{progress:number;onFinish:()=>void}){
+export function Opening({launching,progress,onFinish}:{launching:boolean;progress:number;onFinish:()=>void}){
   const speedLayer=useRef<HTMLDivElement>(null);
   const [flightEnded,setFlightEnded]=useState(false);
   useEffect(()=>{
@@ -40,7 +40,7 @@ export function Opening({progress,onFinish}:{progress:number;onFinish:()=>void})
       window.removeEventListener("keydown",skip);motion.removeEventListener("change",motionChanged);
     };
   },[onFinish]);
-  return <div className="atlas-opening" data-cruising={flightEnded || undefined}
+  return <div className="atlas-opening" data-cruising={flightEnded || undefined} data-launching={launching || undefined}
     role="dialog" aria-modal="true" aria-label="飞船发射，正在加载宇宙场景">
     <div className="launch-atmosphere" aria-hidden="true">
       <div className="launch-cloud-sky"/>
@@ -62,7 +62,9 @@ export function Opening({progress,onFinish}:{progress:number;onFinish:()=>void})
     <div className="launch-path" aria-hidden="true" onAnimationEnd={event=>{
       if(event.animationName==="launch-ascent")setFlightEnded(true);
     }}>
-      <div className="launch-bob"><div className="launch-ship">
+      <div className="launch-bob"><div className="launch-ship" onAnimationEnd={event=>{
+        if(event.target===event.currentTarget && event.animationName==="launch-final-burst")onFinish();
+      }}>
         <svg viewBox="0 0 36 108">
           <path d="M18 2v12l-3 6v5l-3 5v11h12V30l-3-5v-5l-3-6M12 41v54h12V41m-12 9h12M12 71c-2-6-6-6-8 0v24h8m12-24c2-6 6-6 8 0v24h-8M4 71h8m12 0h8M5 95l-2 5h8l-1-5m16 0-1 5h8l-2-5m-15-5-2 5h8l-2-5"/>
         </svg>
@@ -70,6 +72,6 @@ export function Opening({progress,onFinish}:{progress:number;onFinish:()=>void})
       </div></div>
     </div>
     <div className="launch-progress" role="progressbar" aria-label="场景加载进度"
-      aria-valuenow={progress}>{progress}%</div>
+      aria-valuenow={launching ? 100 : progress}>{launching ? 100 : progress}%</div>
   </div>;
 }

@@ -37,6 +37,21 @@
 .launch-progress {position:absolute;bottom:max(4%,env(safe-area-inset-bottom));left:50%;translate:-50%;font:500 18px/1 var(--holo-mono);color:#173049;animation:launch-ink var(--launch-duration) linear forwards;}
 .launch-speed {position:absolute;inset:0;pointer-events:none;}
 .launch-speed i {position:absolute;top:0;width:1px;opacity:0;background:linear-gradient(transparent,#548bb29c 45%,#e5faff);}
+.atlas-opening[data-launching] :is(.launch-atmosphere > *, .launch-site, .launch-path, .launch-bob, .launch-progress) {
+  animation-play-state:paused;
+}
+.atlas-opening[data-launching] .launch-ship {animation:launch-final-burst 860ms both;}
+.atlas-opening[data-launching] .launch-flame {animation:launch-final-flame 860ms both;}
+@keyframes launch-final-burst {
+  0% {transform:translateY(0);animation-timing-function:ease-out;}
+  34% {transform:translateY(14px);animation-timing-function:cubic-bezier(.68,.04,.94,.58);}
+  100% {transform:translateY(-125dvh);}
+}
+@keyframes launch-final-flame {
+  0% {transform:scaleY(1);}
+  34% {transform:scale(.72,.55);opacity:1;}
+  62%,100% {transform:scale(1.14,2.4);opacity:1;}
+}
 @keyframes launch-cloud-sky {0%,16%{opacity:0;}36%,100%{opacity:1;}}
 @keyframes launch-high-sky {0%,43%{opacity:0;}66%,100%{opacity:1;}}
 @keyframes launch-edge-sky {0%,68%{opacity:0;}100%{opacity:1;}}
