@@ -13,9 +13,16 @@ tag="site-$sha"
 target="releases/$sha"
 previous=$(readlink current || true)
 check_head() {
-  local refs
-  refs=$(git ls-remote --exit-code "$repo.git" refs/heads/main)
-  [[ ${refs%%[[:space:]]*} == "$sha" ]] || { echo "Superseded main commit" >&2; return 1; }
+  local attempt refs
+  for attempt in 1 2 3; do
+    if refs=$(timeout 25s git -c http.version=HTTP/1.1 ls-remote --exit-code "$repo.git" refs/heads/main); then
+      [[ ${refs%%[[:space:]]*} == "$sha" ]] || { echo "Superseded main commit" >&2; return 1; }
+      return 0
+    fi
+    echo "GitHub main lookup failed (attempt $attempt/3)" >&2
+    if (( attempt < 3 )); then sleep "$attempt"; fi
+  done
+  return 1
 }
 check_site() {
   local args=(--resolve ankkaya.top:443:127.0.0.1 -fsS --max-time 10)
@@ -33,7 +40,8 @@ stage=$(mktemp -d "$root/.update.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 if [[ ! -d $target ]]; then
   for file in portfolio.tar.gz portfolio.sha256; do
-    curl -fsSL --retry 2 --max-time 180 "$repo/releases/download/$tag/$file" -o "$stage/$file"
+    curl --http1.1 -fsSL --retry 2 --retry-all-errors --connect-timeout 10 --max-time 45 \
+      "$repo/releases/download/$tag/$file" -o "$stage/$file"
   done
   (cd "$stage" && sha256sum --check --status portfolio.sha256)
   mkdir "$stage/site"
