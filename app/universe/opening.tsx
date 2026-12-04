@@ -2,14 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const stages=new Set(["launch-ascent","launch-ground","launch-cloud-sky","launch-high-sky","launch-edge-sky","launch-clouds","launch-ink"]);
-
-export function Opening({leaving,progress,onFinish}:{leaving:boolean;progress:number;onFinish:()=>void}){
+export function Opening({progress,onFinish}:{progress:number;onFinish:()=>void}){
   const speedLayer=useRef<HTMLDivElement>(null);
-  const opening=useRef<HTMLDivElement>(null);
   const [flightEnded,setFlightEnded]=useState(false);
-  const exiting=leaving && flightEnded;
-  const speed=useRef(1);
   useEffect(()=>{
     if(!speedLayer.current || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
     const animations=new Map<Element,Animation>();
@@ -23,8 +18,7 @@ export function Opening({leaving,progress,onFinish}:{leaving:boolean;progress:nu
         {opacity,offset:.2},
         {opacity,offset:.78},
         {transform:"translateY(105dvh)",opacity:0,offset:1}
-      ],{duration:720+Math.random()*1050,delay:initial ? -Math.random()*700 : Math.random()*180});
-      animation.playbackRate=speed.current;
+      ],{duration:440+Math.random()*620,delay:initial ? -Math.random()*440 : Math.random()*100});
       animation.onfinish=()=>run(line);
       animations.set(line,animation);
     }
@@ -37,20 +31,6 @@ export function Opening({leaving,progress,onFinish}:{leaving:boolean;progress:nu
     };
   },[]);
   useEffect(()=>{
-    speed.current=exiting ? 2.4 : leaving ? 1.65 : 1;
-    for(const animation of speedLayer.current?.getAnimations({subtree:true})??[]){
-      animation.updatePlaybackRate(speed.current);
-    }
-  },[exiting,leaving]);
-  useEffect(()=>{
-    if(!leaving || flightEnded)return;
-    for(const animation of opening.current?.getAnimations({subtree:true})??[]){
-      if(animation instanceof CSSAnimation && stages.has(animation.animationName)){
-        animation.updatePlaybackRate(2.5);
-      }
-    }
-  },[leaving,flightEnded]);
-  useEffect(()=>{
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     function skip(event:KeyboardEvent){if(event.key==="Escape")onFinish();}
     function motionChanged(){if(motion.matches)onFinish();}
@@ -60,18 +40,18 @@ export function Opening({leaving,progress,onFinish}:{leaving:boolean;progress:nu
       window.removeEventListener("keydown",skip);motion.removeEventListener("change",motionChanged);
     };
   },[onFinish]);
-  return <div ref={opening} className="atlas-opening" data-leaving={exiting || undefined}
-    data-cruising={flightEnded || undefined} inert={exiting}
-    role="dialog" aria-modal={!exiting} aria-label="飞船发射，正在加载宇宙场景"
-    onAnimationEnd={event=>{
-      if(event.animationName==="launch-ascent")setFlightEnded(true);
-      if(event.target===event.currentTarget && event.animationName==="opening-dissolve")onFinish();
-    }}>
+  return <div className="atlas-opening" data-cruising={flightEnded || undefined}
+    role="dialog" aria-modal="true" aria-label="飞船发射，正在加载宇宙场景">
     <div className="launch-atmosphere" aria-hidden="true">
       <div className="launch-cloud-sky"/>
       <div className="launch-high-sky"/>
       <div className="launch-edge-sky"/>
-      <div className="launch-clouds"/>
+      <svg className="launch-clouds launch-clouds-far" viewBox="0 0 400 760" preserveAspectRatio="none">
+        <path d="M0 308c20-1 35 13 38 29 21-3 42 9 51 29H0Zm400 112c-22-4-43 12-49 31-21-2-43 13-50 34h99Z"/>
+      </svg>
+      <svg className="launch-clouds launch-clouds-near" viewBox="0 0 400 760" preserveAspectRatio="none">
+        <path d="M0 480c29-7 49 11 55 32 26-6 54 10 65 36H0Zm400 54c-27-7-53 8-61 30-31-7-60 13-71 39h132ZM0 640c19-15 51-13 66 8 24-11 57 1 69 26 33-5 65 13 76 38H0Zm400 0c-27-12-57 3-69 29-28-11-61 8-70 34h139Z"/>
+      </svg>
     </div>
     <svg className="launch-site" viewBox="0 0 460 130" aria-hidden="true">
       <path d="M0 119H460M55 119V30H74V119M64 30V12M55 30l19 22-19 22 19 22-19 23M74 30 55 52l19 22-19 22 19 23M74 49h20v4H74m0 26h20v4H74M190 119v-7h80v7m-67-7v-6h54v6M321 119V101h42v18m-30 0v-9h12v9m32 0v-12h27v12"/>
@@ -79,7 +59,9 @@ export function Opening({leaving,progress,onFinish}:{leaving:boolean;progress:nu
     <div ref={speedLayer} className="launch-speed" aria-hidden="true">
       {Array.from({length:12},(_,index)=><i key={index}/>)}
     </div>
-    <div className="launch-path" aria-hidden="true">
+    <div className="launch-path" aria-hidden="true" onAnimationEnd={event=>{
+      if(event.animationName==="launch-ascent")setFlightEnded(true);
+    }}>
       <div className="launch-bob"><div className="launch-ship">
         <svg viewBox="0 0 36 108">
           <path d="M18 2v12l-3 6v5l-3 5v11h12V30l-3-5v-5l-3-6M12 41v54h12V41m-12 9h12M12 71c-2-6-6-6-8 0v24h8m12-24c2-6 6-6 8 0v24h-8M4 71h8m12 0h8M5 95l-2 5h8l-1-5m16 0-1 5h8l-2-5m-15-5-2 5h8l-2-5"/>
@@ -88,6 +70,6 @@ export function Opening({leaving,progress,onFinish}:{leaving:boolean;progress:nu
       </div></div>
     </div>
     <div className="launch-progress" role="progressbar" aria-label="场景加载进度"
-      aria-valuenow={leaving ? 100 : progress}>{leaving ? 100 : progress}%</div>
+      aria-valuenow={progress}>{progress}%</div>
   </div>;
 }

@@ -52,7 +52,7 @@ export default function Atlas() {
   },[controlsHidden]);
   const [clock, setClock] = useState("");
   const [status, setStatus] = useState("");
-  const [opening,setOpening]=useState<"loading"|"leaving"|"done">("loading");
+  const [opening,setOpening]=useState<"loading"|"done">("loading");
   const [openingProgress,setOpeningProgress]=useState(0);
   const finishOpening=useCallback(()=>setOpening("done"),[]);
   const live = useRef(mode);
@@ -80,7 +80,7 @@ export default function Atlas() {
         value => {
           if(value?.phase==="report")setReports(previous=>[...previous,value]);
         },prepareReport,id=>setReports(previous=>previous.filter(item=>item.id!==id)),
-        ()=>{if(active)setOpening(state=>state==="loading" ? "leaving" : state);},setAboard,
+        ()=>{if(active)finishOpening();},setAboard,
         ()=>{if(active)setControlsPhase(phase=>phase==="visible"?phase:"tuning");},
         ()=>{
           if(!active)return;
@@ -94,9 +94,9 @@ export default function Atlas() {
       setOpening("done");
     }
     return () => { active = false; dispose?.(); closeSurvey.current=null;restoreReport.current=null; };
-  }, []);
+  }, [finishOpening]);
   return <main className="universe atlas solar-atlas">
-    {opening!=="done" && <Opening leaving={opening==="leaving"} progress={openingProgress} onFinish={finishOpening}/>}
+    {opening==="loading" && <Opening progress={openingProgress} onFinish={finishOpening}/>}
     <header className="universe-head" inert={opening==="loading"}>
       <MeteorWordmark active={opening==="done"}/>
     </header>
