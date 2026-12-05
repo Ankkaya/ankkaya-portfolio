@@ -3,7 +3,7 @@ import { soundtrack } from "./soundtrack";
 import { createSpaceAmbience } from "./space-ambience";
 import { paintSignal, signalBurst } from "./shuttle-interference";
 
-export function createShuttleDisplay(reduced:MediaQueryList,onMenuOpen:()=>void) {
+export function createShuttleDisplay(reduced:MediaQueryList) {
   const canvas=document.createElement("canvas");
   canvas.width=1024; canvas.height=208;
   const ctx=canvas.getContext("2d")!;
@@ -16,7 +16,6 @@ export function createShuttleDisplay(reduced:MediaQueryList,onMenuOpen:()=>void)
   const maxScroll=Math.max(0,soundtrack.length*rowHeight-canvas.height);
   let scrollTop=0;
   function openMenu(){
-    if(!menu)onMenuOpen();
     scrollTop=Math.min(index*rowHeight,maxScroll);
     menu=true;dirty=true;
   }

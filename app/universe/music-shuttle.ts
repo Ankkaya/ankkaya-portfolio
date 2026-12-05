@@ -7,7 +7,7 @@ type Phase="waiting"|"passing"|"approaching"|"following"|"returning"|"departing"
 export function createMusicShuttle(scene:T.Scene,camera:T.PerspectiveCamera,controls:OrbitControls,
   host:HTMLElement,frame:()=>T.Vector3|undefined,onInspect:(value:boolean)=>void,reduced:MediaQueryList,
   bodies:ReadonlyArray<{anchor:T.Object3D;radius:number}>,onScreenPress:()=>void,onDepartureStart:()=>void){
-  const display=createShuttleDisplay(reduced,onScreenPress);
+  const display=createShuttleDisplay(reduced);
   const model=buildMusicShuttle(display.texture);
   const {root}=model;
   const unit=.20; // Fixed model scale in scene units, including during inspection.
@@ -158,14 +158,15 @@ export function createMusicShuttle(scene:T.Scene,camera:T.PerspectiveCamera,cont
   }
   function click(x:number,y:number,shuttlePart?:string){
     if(shuttlePart!==undefined && phase==="passing"){
-      if(shuttlePart==="music-screen")display.openMenu();
       enter();return true;
     }
     const point=hit(x,y);
     if(!point){if(locked()){leave();return true;}return false;}
     const screen=point.object.name==="music-screen";
-    if(screen && phase!=="following")display.openMenu();
-    if(phase==="following" && screen && point.uv)display.press(point.uv.x,point.uv.y);
+    if(phase==="following" && screen && point.uv){
+      onScreenPress();
+      display.press(point.uv.x,point.uv.y);
+    }
     else if(phase!=="approaching")enter();
     return true;
   }
@@ -180,7 +181,7 @@ export function createMusicShuttle(scene:T.Scene,camera:T.PerspectiveCamera,cont
     else if(e.code==="Space")display.toggle();
     else if(e.key==="ArrowRight")display.next();
     else if(e.key==="Enter"){
-      if(phase==="following")display.openMenu();
+      if(phase==="following"){onScreenPress();display.openMenu();}
     }
     else return false;
     return true;
