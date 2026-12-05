@@ -16,13 +16,13 @@
 }
 .atlas::before {opacity:.37;}
 .atlas-opening {--launch-duration:20s;position:fixed;inset:0;z-index:20;overflow:hidden;background:linear-gradient(#fbfdff,#acd9f7);touch-action:none;}
-.launch-atmosphere,.launch-atmosphere > div {position:absolute;inset:0;}
-.launch-cloud-sky {background:linear-gradient(#5aadeb,#d9efff);animation:launch-cloud-sky var(--launch-duration) linear both;}
-.launch-high-sky {background:linear-gradient(#184ba2,#72b9f6);animation:launch-high-sky var(--launch-duration) linear both;}
-.launch-edge-sky {background:linear-gradient(#050d29 8%,#101f53 67%,#2c6db2);animation:launch-edge-sky var(--launch-duration) linear both;}
-.launch-clouds {position:absolute;inset:0;width:100%;height:100%;animation:launch-clouds var(--launch-duration) linear both;}
-.launch-clouds-far {fill:#e9f7ffae;--cloud-travel:65dvh;}
-.launch-clouds-near {fill:#f3fbffe0;--cloud-travel:110dvh;}
+.launch-atmosphere {position:absolute;inset:0;}
+.launch-cloud-sky {animation:launch-cloud-sky var(--launch-duration) linear both;}
+.launch-high-sky {animation:launch-high-sky var(--launch-duration) linear both;}
+.launch-edge-sky {animation:launch-edge-sky var(--launch-duration) linear both;}
+.launch-clouds {animation:launch-clouds var(--launch-duration) linear both;}
+.launch-clouds-far {--cloud-travel:65dvh;}
+.launch-clouds-near {--cloud-travel:110dvh;}
 .launch-site,.launch-ship svg {fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;}
 .launch-site {position:absolute;bottom:10%;left:50%;width:min(100%,620px);color:#233c57;translate:-50%;animation:launch-ground var(--launch-duration) linear both;}
 .launch-path {position:absolute;bottom:19%;left:50%;animation:launch-ascent var(--launch-duration) linear both;}
@@ -40,17 +40,23 @@
 .atlas-opening[data-launching] :is(.launch-atmosphere > *, .launch-site, .launch-path, .launch-bob, .launch-progress) {
   animation-play-state:paused;
 }
-.atlas-opening[data-launching] .launch-ship {animation:launch-final-burst 860ms both;}
-.atlas-opening[data-launching] .launch-flame {animation:launch-final-flame 860ms both;}
+.atlas-opening[data-launching] {--launch-burst-duration:800ms;}
+.atlas-opening[data-launching] .launch-progress {translate:-50% 18dvh;transition:translate 360ms 320ms ease-in;}
+.atlas-opening[data-launching] .launch-speed {translate:0 115dvh;transition:translate 420ms 360ms ease-in;}
+.atlas-opening[data-rolling] {background:transparent;}
+.atlas-opening[data-rolling] > *,
+.solar-atlas:has(.atlas-opening) :is(.atlas-label,.atlas-readout) {visibility:hidden;}
+.atlas-opening[data-launching] .launch-ship {animation:launch-final-burst var(--launch-burst-duration) both;}
+.atlas-opening[data-launching] .launch-flame {animation:launch-final-flame var(--launch-burst-duration) both;}
 @keyframes launch-final-burst {
   0% {transform:translateY(0);animation-timing-function:ease-out;}
-  34% {transform:translateY(14px);animation-timing-function:cubic-bezier(.68,.04,.94,.58);}
-  100% {transform:translateY(-125dvh);}
+  25% {transform:translateY(14px);animation-timing-function:cubic-bezier(.68,.04,.94,.58);}
+  100% {transform:translateY(-145dvh);}
 }
 @keyframes launch-final-flame {
   0% {transform:scaleY(1);}
-  34% {transform:scale(.72,.55);opacity:1;}
-  62%,100% {transform:scale(1.14,2.4);opacity:1;}
+  25% {transform:scale(.72,.55);opacity:1;}
+  50%,100% {transform:scale(1.14,2.4);opacity:1;}
 }
 @keyframes launch-cloud-sky {0%,16%{opacity:0;}36%,100%{opacity:1;}}
 @keyframes launch-high-sky {0%,43%{opacity:0;}66%,100%{opacity:1;}}

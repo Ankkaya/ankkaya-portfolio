@@ -5,6 +5,7 @@ import { bodies, orbit, epoch, dayMs } from "./orbits";
 import { createProbe } from "./probe";
 import { createSkyEvents } from "./sky-events";
 import { createLensRenderer } from "./gravitational-lens";
+import { createOpeningRoll } from "./opening-roll";
 import { createStarSky } from "./star-twinkle";
 import { createSkyDetail } from "./sky-detail";
 import { loadDetailImage, releaseImage, type DetailImage } from "./detail-image";
@@ -113,6 +114,30 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
   sky.renderOrder=-10;
   overviewObjects.add(sky);
   const lens=createLensRenderer(renderer,scene,camera,[sky]);
+  let drawOpeningRoll:((now:number)=>void)|undefined;
+  let cancelOpeningRoll:(()=>void)|undefined;
+  function rollOpening(image:HTMLImageElement, show:()=>void, finish:()=>void){
+    cancelOpeningRoll?.();
+    const roll=createOpeningRoll(renderer,image);
+    let visible=false;
+    const cancel=()=>{
+      if(cancelOpeningRoll!==cancel)return;
+      drawOpeningRoll=undefined;
+      cancelOpeningRoll=undefined;
+      roll.dispose();
+    };
+    cancelOpeningRoll=cancel;
+    drawOpeningRoll=now=>{
+      if(renderer.getContext().isContextLost() || roll.draw(now)){
+        cancel();
+        finish();
+      }else if(!visible){
+        visible=true;
+        show();
+      }
+    };
+    return cancel;
+  }
   const updateSkyEvents=createSkyEvents(scene,camera,lens.state);
   scene.add(new T.AmbientLight(0xd4e2ff,.28), new T.PointLight(0xfff5e5,2.4,0,0));
   const tracks=new T.Group(); scene.add(tracks);
@@ -573,6 +598,7 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
     lastUploadWasSky=overviewShown && skyDetail.update(now,!uploads.length || !lastUploadWasSky);
     if(!lastUploadWasSky)uploads.shift()?.();
     lens.render();
+    drawOpeningRoll?.(now);
     if(!firstFrameSubmitted){
       firstFrameSubmitted=true;
       performance.mark("atlas:first-frame-submitted");
@@ -627,6 +653,7 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
     if(now-lastReport>150){report(new Date(simMs).toISOString().slice(0,19).replace("T"," "));lastReport=now;}
   });
   function dispose(){
+    cancelOpeningRoll?.();
     shuttle.dispose();
     disposed=true;detailAbort.abort();uploads.length=0;requests.length=0;skyDetail.dispose();
     renderer.setAnimationLoop(null);observer.disconnect();
@@ -655,5 +682,5 @@ export function mountSolar(host:HTMLElement, read:()=>Playback, report:(utc:stri
     });
     lens.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
   }
-  return {dispose,closeSurvey,restoreReport};
+  return {dispose,closeSurvey,restoreReport,rollOpening};
 }

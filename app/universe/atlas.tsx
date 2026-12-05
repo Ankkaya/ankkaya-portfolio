@@ -6,7 +6,7 @@ import { bodies, dayMs } from "./orbits";
 import { attachMeteorTrail } from "./meteor-trail";
 import { createReportProjection, type PrepareReport } from "./report-projection";
 import { SignalFilter } from "./report-interference";
-import { Opening } from "./opening";
+import { Opening, type StartOpeningRoll } from "./opening";
 import { MeteorWordmark } from "./meteor-wordmark";
 import { ShuttleSignal } from "./shuttle-signal";
 import { AtlasPicker } from "./atlas-picker";
@@ -55,6 +55,12 @@ export default function Atlas() {
   const [opening,setOpening]=useState<"loading"|"launching"|"done">("loading");
   const [openingProgress,setOpeningProgress]=useState(0);
   const finishOpening=useCallback(()=>setOpening("done"),[]);
+  const openingRoll=useRef<StartOpeningRoll|null>(null);
+  const startOpeningRoll=useCallback<StartOpeningRoll>((image,show,finish)=>{
+    if(openingRoll.current)return openingRoll.current(image,show,finish);
+    finish();
+    return ()=>{};
+  },[]);
   const live = useRef(mode);
   useEffect(() => { live.current = mode; }, [mode]);
   useEffect(() => {
@@ -87,16 +93,17 @@ export default function Atlas() {
           setControlsPhase(phase=>phase==="hidden"?phase:"closing");
         },percent=>{if(active)setOpeningProgress(percent);});
       dispose = scene.dispose;
+      openingRoll.current = scene.rollOpening;
       closeSurvey.current = scene.closeSurvey;
       restoreReport.current = scene.restoreReport;
     } catch {
       setStatus("无法启动三维视图，请检查浏览器的硬件加速设置。");
       setOpening("done");
     }
-    return () => { active = false; dispose?.(); closeSurvey.current=null;restoreReport.current=null; };
+    return () => { active = false; dispose?.(); openingRoll.current=null;closeSurvey.current=null;restoreReport.current=null; };
   }, [finishOpening]);
   return <main className="universe atlas solar-atlas">
-    {opening!=="done" && <Opening launching={opening==="launching"} progress={openingProgress} onFinish={finishOpening}/>}
+    {opening!=="done" && <Opening launching={opening==="launching"} progress={openingProgress} onRoll={startOpeningRoll} onFinish={finishOpening}/>}
     <header className="universe-head" inert={opening!=="done"}>
       <MeteorWordmark active={opening==="done"}/>
     </header>
